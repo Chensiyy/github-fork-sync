@@ -1,1 +1,162 @@
-{}
+{
+  "Chensiyy/Bili23-Downloader": {
+    "branch": "main",
+    "fork_id": 1300060383,
+    "owner_id": 9134683,
+    "upstream": "ScottSloan/Bili23-Downloader",
+    "upstream_id": 466390618,
+    "upstream_owner_id": 90490067
+  },
+  "Chensiyy/CL4R1T4S": {
+    "branch": "main",
+    "fork_id": 1456307680,
+    "owner_id": 9134683,
+    "upstream": "elder-plinius/CL4R1T4S",
+    "upstream_id": 942867788,
+    "upstream_owner_id": 133052465
+  },
+  "Chensiyy/CubismUnityComponents": {
+    "branch": "develop",
+    "fork_id": 387385211,
+    "owner_id": 9134683,
+    "upstream": "Live2D/CubismUnityComponents",
+    "upstream_id": 84296951,
+    "upstream_owner_id": 747185
+  },
+  "Chensiyy/CyberControllerServer": {
+    "branch": "main",
+    "fork_id": 662366588,
+    "owner_id": 9134683,
+    "upstream": "KikiLetGo/CyberControllerServer",
+    "upstream_id": 491757252,
+    "upstream_owner_id": 42661452
+  },
+  "Chensiyy/OpenMausBot": {
+    "branch": "main",
+    "fork_id": 1461184982,
+    "owner_id": 9134683,
+    "upstream": "milind-soni/OpenMausBot",
+    "upstream_id": 1331261687,
+    "upstream_owner_id": 46266943
+  },
+  "Chensiyy/RuiC-2D": {
+    "branch": "main",
+    "fork_id": 1449176400,
+    "owner_id": 9134683,
+    "upstream": "HRuiCcc/RuiC-2D",
+    "upstream_id": 1447950032,
+    "upstream_owner_id": 319719670
+  },
+  "Chensiyy/TrafficMonitor": {
+    "branch": "master",
+    "fork_id": 638804512,
+    "owner_id": 9134683,
+    "upstream": "zhongyang219/TrafficMonitor",
+    "upstream_id": 98771110,
+    "upstream_owner_id": 30562462
+  },
+  "Chensiyy/TrendRadar": {
+    "branch": "master",
+    "fork_id": 1098814730,
+    "owner_id": 9134683,
+    "upstream": "sansan0/TrendRadar",
+    "upstream_id": 974186260,
+    "upstream_owner_id": 77180927
+  },
+  "Chensiyy/ai-pose-gallery-zh": {
+    "branch": "main",
+    "fork_id": 1439748554,
+    "owner_id": 9134683,
+    "upstream": "anhao/ai-pose-gallery-zh",
+    "upstream_id": 1435695423,
+    "upstream_owner_id": 9844218
+  },
+  "Chensiyy/awesome-design-md": {
+    "branch": "main",
+    "fork_id": 1414968107,
+    "owner_id": 9134683,
+    "upstream": "VoltAgent/awesome-design-md",
+    "upstream_id": 1197515131,
+    "upstream_owner_id": 201282378
+  },
+  "Chensiyy/cocos2d-x": {
+    "branch": "v4",
+    "fork_id": 29865397,
+    "owner_id": 9134683,
+    "upstream": "cocos2d/cocos2d-x",
+    "upstream_id": 1093228,
+    "upstream_owner_id": 234324
+  },
+  "Chensiyy/costume-gallery": {
+    "branch": "main",
+    "fork_id": 1439747239,
+    "owner_id": 9134683,
+    "upstream": "aaa8221953/costume-gallery",
+    "upstream_id": 1439094156,
+    "upstream_owner_id": 202578529
+  },
+  "Chensiyy/cyber-xiaoya-live": {
+    "branch": "main",
+    "fork_id": 1439655293,
+    "owner_id": 9134683,
+    "upstream": "cyber-xiaoya/cyber-xiaoya-live",
+    "upstream_id": 1432397417,
+    "upstream_owner_id": 347483596
+  },
+  "Chensiyy/ghostty-blackhole": {
+    "branch": "main",
+    "fork_id": 1478749810,
+    "owner_id": 9134683,
+    "upstream": "s0xDk/ghostty-blackhole",
+    "upstream_id": 1246534911,
+    "upstream_owner_id": 44265
+  },
+  "Chensiyy/obs-deps": {
+    "branch": "master",
+    "fork_id": 728052293,
+    "owner_id": 9134683,
+    "upstream": "obsproject/obs-deps",
+    "upstream_id": 196753436,
+    "upstream_owner_id": 7725691
+  },
+  "Chensiyy/obs-studio": {
+    "branch": "master",
+    "fork_id": 573305401,
+    "owner_id": 9134683,
+    "upstream": "obsproject/obs-studio",
+    "upstream_id": 13233158,
+    "upstream_owner_id": 7725691
+  },
+  "Chensiyy/rea": {
+    "branch": "main",
+    "fork_id": 1415759224,
+    "owner_id": 9134683,
+    "upstream": "morluto/rea",
+    "upstream_id": 1209966933,
+    "upstream_owner_id": 76467478
+  },
+  "Chensiyy/v2rayNG": {
+    "branch": "master",
+    "fork_id": 638804381,
+    "owner_id": 9134683,
+    "upstream": "2dust/v2rayNG",
+    "upstream_id": 186733095,
+    "upstream_owner_id": 31833384
+  },
+  "Chensiyy/vap": {
+    "branch": "master",
+    "fork_id": 1412828905,
+    "owner_id": 9134683,
+    "upstream": "Tencent/vap",
+    "upstream_id": 291653683,
+    "upstream_owner_id": 18461506
+  },
+  "Chensiyy/xiaotang-daozai": {
+    "branch": "main",
+    "fork_id": 1469807147,
+    "owner_id": 9134683,
+    "upstream": "Renly1994/xiaotang-daozai",
+    "upstream_id": 1443805845,
+    "upstream_owner_id": 284593714
+  }
+}

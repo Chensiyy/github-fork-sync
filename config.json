@@ -1,6 +1,6 @@
 {
   "include": [],
-  "exclude": [],
+  "exclude": ["Chensiyy/claude-code"],
   "protected_branches": ["custom", "test/acceptance"],
   "branches": {}
 }

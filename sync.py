@@ -137,7 +137,9 @@ class Report:
 
 
 def selected(config, name):
-    return name not in config["exclude"] and (not config["include"] or name in config["include"])
+    if any(name.casefold() == blocked.casefold() for blocked in config["exclude"]):
+        return False
+    return not config["include"] or name in config["include"]
 
 
 def run(api, manager, config, pins, mode, report, auto_register=False):

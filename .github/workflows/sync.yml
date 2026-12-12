@@ -10,7 +10,7 @@ on:
         default: preview
         options: [preview, register, sync]
   schedule:
-    - cron: '15 */6 * * *'
+    - cron: '15 0 * * *' # 08:15 Asia/Shanghai
 
 concurrency:
   group: fork-sync

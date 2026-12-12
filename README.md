@@ -13,18 +13,20 @@
 5. 在管理仓库的 **Settings → Secrets and variables → Actions → Secrets** 新建 `FORK_SYNC_TOKEN`，将令牌填入。不要写进仓库文件、Variables 或运行参数。
 6. 回到 **Fork sync**，选 `sync` 执行一次真实更新。核对结果后，到 **Settings → Secrets and variables → Actions → Variables** 新建仓库变量 `SYNC_ENABLED`，值填 `true`。
 
-定时任务每 6 小时运行一次，计划时间为北京时间 00:15、06:15、12:15、18:15。GitHub 排队时可能延迟。删除 `SYNC_ENABLED` 或将它改成 `false` 可暂停后续定时运行，手动运行仍可用。若管理仓库公开且连续 60 天没有仓库活动，GitHub 可能停用定时任务，可在 Actions 页面重新启用。
+手动运行只执行一次。设置 `SYNC_ENABLED=true` 后，工作流计划在北京时间每天 08:15 运行（UTC 00:15），GitHub 排队时可能延迟。删除该变量或改为 `false` 可暂停定时同步，手动运行仍可用。若管理仓库公开且连续 60 天没有仓库活动，GitHub 可能停用定时任务，可在 Actions 页面重新启用。
 
 **新增 Fork** 会在下一轮被发现。默认先显示“未登记”，手动运行 `register` 即可追加。若希望自动登记，另设仓库变量 `AUTO_REGISTER=true`。定时任务发现新仓库的当轮只登记，下一轮才会尝试同步。使用指定仓库范围的令牌时，还需将新 Fork 加入令牌授权范围。
 
 ## 选择仓库和分支
+
+[config.json](config.json) 已排除 `Chensiyy/claude-code`。要多排除一个仓库，在 `exclude` 数组中追加完整仓库名，保留原有条目。已登记的仓库被排除后，程序保留登记信息，跳过预览、登记和更新。本地工具读取同一份配置。
 
 下面的示例只选择两个 Fork。第一个跟随登记时的默认分支，第二个跟随两个指定分支。把示例名称换成 GitHub 显示的完整名称，大小写保持一致。
 
 ```json
 {
   "include": ["me/project-a", "me/project-b"],
-  "exclude": [],
+  "exclude": ["Chensiyy/claude-code"],
   "protected_branches": ["custom", "test/acceptance"],
   "branches": {
     "me/project-b": ["main", "release/1"]
@@ -35,7 +37,7 @@
 | 设置 | 规则 |
 | --- | --- |
 | `include` | 空数组表示检查管理仓库所属账号的所有公开 Fork。 |
-| `exclude` | 跳过列出的仓库，优先于 `include`。 |
+| `exclude` | 按完整仓库名匹配，忽略大小写，优先于 `include`。 |
 | `protected_branches` | 全局跳过这些分支，即使明确列入 `branches` 也不会更新。 |
 | `branches` | 按 Fork 指定完整的同名分支列表，替换默认选择。两边都要已有该分支。 |
 

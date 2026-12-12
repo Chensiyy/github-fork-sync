@@ -130,6 +130,15 @@ class SyncTest(unittest.TestCase):
         self.execute()
         self.api.repository.assert_not_called()
 
+    def test_exclusion_precedes_all_modes_even_after_registration(self):
+        self.config.update(include=[FORK], exclude=[FORK.upper()])
+        for mode in ("preview", "register", "sync"):
+            for known in (False, True):
+                with self.subTest(mode=mode, known=known):
+                    self.assertFalse(self.execute(mode, known, auto=True))
+        self.api.repository.assert_not_called()
+        self.api.advance.assert_not_called()
+
     def test_invalid_policy_stops_before_network(self):
         for branch in ("../main", "a//b", "x\n", "q?", "", "x.lock", "bad\\name"):
             self.config["branches"][FORK] = [branch]

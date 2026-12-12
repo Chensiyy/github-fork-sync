@@ -1,0 +1,42 @@
+name: Fork sync
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'preview 只读预览 / register 登记新仓库 / sync 更新已登记分支'
+        type: choice
+        required: true
+        default: preview
+        options: [preview, register, sync]
+  schedule:
+    - cron: '15 */6 * * *'
+
+concurrency:
+  group: fork-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    if: >-
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (github.event_name == 'workflow_dispatch' || vars.SYNC_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Run offline tests
+        run: python3 -m unittest discover -s tests
+      - name: Check or update forks
+        env:
+          MODE: ${{ inputs.mode || 'sync' }}
+          GH_TOKEN: ${{ github.token }}
+          FORK_SYNC_TOKEN: ${{ (github.event_name == 'schedule' || inputs.mode == 'sync') && secrets.FORK_SYNC_TOKEN || '' }}
+          AUTO_REGISTER: ${{ github.event_name == 'schedule' && vars.AUTO_REGISTER == 'true' }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: python3 sync.py

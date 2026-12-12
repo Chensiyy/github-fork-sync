@@ -1,0 +1,6 @@
+{
+  "include": [],
+  "exclude": [],
+  "protected_branches": ["custom", "test/acceptance"],
+  "branches": {}
+}

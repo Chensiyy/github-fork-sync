@@ -1,0 +1,66 @@
+# GitHub Fork Sync
+
+用一个 GitHub Actions 工作流管理同一账号下的公开 Fork。每个仓库默认跟随登记时上游的默认分支。只有上游提交包含你当前分支的全部历史时，程序才会向前移动分支。它不会强推、删除或新建分支，也不会合并分歧。
+
+原仓库转私有、被删除、归档或改由其他 Fork 接替时，程序会跳过该仓库，保留已有登记。上游正常提交的文件删除仍会随代码同步。需要保留特定版本时，请另外备份。
+
+## 首次启用
+
+1. 在默认分支打开 **Actions → Fork sync → Run workflow**，选择 `preview`。打开运行结果的 **Summary**，核对 Fork、上游、分支和预计更新。这一步不需要个人令牌。
+2. 如果只想同步部分仓库，先把完整仓库名填入 [config.json](config.json) 的 `include`，提交后重新预览。首次登记只能看到 GitHub 当前给出的上游。原作者若早已删除仓库，请先排除已经改指其他上游的项目。
+3. 选择 `register` 运行一次。工作流用当前仓库的 `GITHUB_TOKEN` 将新发现的对应关系提交到 [forks.json](forks.json)，不会改动任何 Fork。已有登记保持原样。检查这次提交中的仓库名、ID 和分支。
+4. [创建细粒度个人访问令牌](https://github.com/settings/personal-access-tokens/new)。资源所有者选自己的账号，仓库范围选 **Only select repositories**，仅勾选要更新的 Fork。授予 **Contents → Read and write**，保留默认的 Metadata 读取权限。建议设置有效期。无需给这个令牌勾选管理仓库。
+5. 在管理仓库的 **Settings → Secrets and variables → Actions → Secrets** 新建 `FORK_SYNC_TOKEN`，将令牌填入。不要写进仓库文件、Variables 或运行参数。
+6. 回到 **Fork sync**，选 `sync` 执行一次真实更新。核对结果后，到 **Settings → Secrets and variables → Actions → Variables** 新建仓库变量 `SYNC_ENABLED`，值填 `true`。
+
+定时任务每 6 小时运行一次，计划时间为北京时间 00:15、06:15、12:15、18:15。GitHub 排队时可能延迟。删除 `SYNC_ENABLED` 或将它改成 `false` 可暂停后续定时运行，手动运行仍可用。若管理仓库公开且连续 60 天没有仓库活动，GitHub 可能停用定时任务，可在 Actions 页面重新启用。
+
+**新增 Fork** 会在下一轮被发现。默认先显示“未登记”，手动运行 `register` 即可追加。若希望自动登记，另设仓库变量 `AUTO_REGISTER=true`。定时任务发现新仓库的当轮只登记，下一轮才会尝试同步。使用指定仓库范围的令牌时，还需将新 Fork 加入令牌授权范围。
+
+## 选择仓库和分支
+
+下面的示例只选择两个 Fork。第一个跟随登记时的默认分支，第二个跟随两个指定分支。把示例名称换成 GitHub 显示的完整名称，大小写保持一致。
+
+```json
+{
+  "include": ["me/project-a", "me/project-b"],
+  "exclude": [],
+  "protected_branches": ["custom", "test/acceptance"],
+  "branches": {
+    "me/project-b": ["main", "release/1"]
+  }
+}
+```
+
+| 设置 | 规则 |
+| --- | --- |
+| `include` | 空数组表示检查管理仓库所属账号的所有公开 Fork。 |
+| `exclude` | 跳过列出的仓库，优先于 `include`。 |
+| `protected_branches` | 全局跳过这些分支，即使明确列入 `branches` 也不会更新。 |
+| `branches` | 按 Fork 指定完整的同名分支列表，替换默认选择。两边都要已有该分支。 |
+
+## 如何处理异常
+
+- **上游已更换或改名**。程序核验 Fork、上游及双方所有者的数字 ID 和仓库全名，不会自动重绑。请先核实新地址和所有权。确实要重新登记时，先暂停定时任务，手动删除 `forks.json` 中对应的一项，提交后重新预览、登记。单纯想停用时，使用 `exclude` 即可。
+- **分支领先、历史分歧或分支不存在**。保留原状。若需合并个人改动，请在自己的开发分支上处理。上游更改默认分支后，程序仍跟随原分支，可以通过 `branches` 改选。
+- **403、422 或写入失败**。检查令牌有效期、已授权仓库和分支保护规则。若上游提交修改了 `.github/workflows/`，GitHub 可能要求额外的 Workflows 写权限。先审查这些工作流和目标仓库的 Actions 设置，再决定是否授权。令牌推送可能触发目标仓库的工作流。
+- **登记失败**。确认管理仓库允许 Actions 写入默认分支，且运行期间没有其他提交修改登记表。默认分支要求 PR 时，直接登记提交可能被拒绝。
+- **公开范围**。公开管理仓库的登记表和 Actions 报告也可公开查看。程序只管理公开 Fork，不同步私有仓库、标签、Release 附件、Issues 或 Wiki。
+
+## 可选的电脑端更新
+
+云端工作流只更新 GitHub。电脑端另需 Git、Python 3.11 或更新版本，以及本管理仓库的最新副本。下面的命令在管理仓库根目录运行，将示例路径替换为要更新的本地 Fork 根目录，可同时指定多个目录。
+
+```powershell
+git pull --ff-only
+python local_sync.py "C:\Projects\project-a"
+python local_sync.py --apply "C:\Projects\project-a"
+```
+
+第二行仅对比当前提交和 GitHub 上 Fork 的提交。第三行才会下载代码，检查能否快进并更新当前分支。脚本按 `origin` 识别已登记的 GitHub 仓库，使用公开 API 核对上游，下载走本机 Git 已配置的凭据。未提交改动、进行中的 Git 操作、受保护分支或历史分歧都会阻止更新。脚本不切换分支，不推送，不遍历其他目录。运行时请避免同时操作同一个工作树。
+
+## 离线测试
+
+运行 `python -m unittest discover -s tests -v`。测试用模拟响应验证 GitHub API 调用，并在临时目录创建 Git 仓库验证本地更新。无需第三方 Python 包、账号或令牌。
+
+实现依据见 GitHub 的 [Fork 关系变更规则](https://docs.github.com/en/pull-requests/reference/forks)、[更新分支引用](https://docs.github.com/en/rest/git/refs#update-a-reference)、[定时工作流](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) 和 [GITHUB_TOKEN 权限](https://docs.github.com/en/actions/concepts/security/github_token)。

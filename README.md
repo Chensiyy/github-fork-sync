@@ -13,9 +13,17 @@
 5. 在管理仓库的 **Settings → Secrets and variables → Actions → Secrets** 新建 `FORK_SYNC_TOKEN`，将令牌填入。不要写进仓库文件、Variables 或运行参数。
 6. 回到 **Fork sync**，选 `sync` 执行一次真实更新。核对结果后，到 **Settings → Secrets and variables → Actions → Variables** 新建仓库变量 `SYNC_ENABLED`，值填 `true`。
 
-手动运行只执行一次。设置 `SYNC_ENABLED=true` 后，工作流计划在北京时间每天 08:15 运行（UTC 00:15），GitHub 排队时可能延迟。删除该变量或改为 `false` 可暂停定时同步，手动运行仍可用。若管理仓库公开且连续 60 天没有仓库活动，GitHub 可能停用定时任务，可在 Actions 页面重新启用。
-
 **新增 Fork** 会在下一轮被发现。默认先显示“未登记”，手动运行 `register` 即可追加。若希望自动登记，另设仓库变量 `AUTO_REGISTER=true`。定时任务发现新仓库的当轮只登记，下一轮才会尝试同步。使用指定仓库范围的令牌时，还需将新 Fork 加入令牌授权范围。
+
+## 每日同步与补偿
+
+设置 `SYNC_ENABLED=true` 后，工作流计划在北京时间每天 **08:17** 首次同步。若 GitHub 漏发任务或同步失败，**11:37、15:23、21:43** 还有三次机会。当天同步成功后，后续任务只检查运行记录。打开 Summary 可以看到跳过原因和成功记录的链接。
+
+- 手动 `sync` 与定时任务共用每天一次的限额，按同步步骤完成时的北京时间归属日期。当天已成功时，再手动选 `sync` 也会跳过。`preview` 和 `register` 随时可以执行。
+- 完成同步检查且没有报错就算成功，即使所有仓库都已是最新。若部分仓库更新成功、其他仓库报错，下一轮会重新检查，已是最新的分支不会重复写入。
+- 工作流串行执行，用自带的 `GITHUB_TOKEN` 读取本仓库 Actions 历史，只认 `Sync registered forks` 步骤的成功记录。请保留当天的运行记录。历史查询失败时，本轮停止，下次再查。无需给个人令牌增加 Actions 权限，也不会为每日计数提交文件。
+
+删除 `SYNC_ENABLED` 或改为 `false` 可暂停定时同步。GitHub 可能延迟或遗漏[定时任务](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)。如果当天四次都没有执行，可以手动运行 `sync`。公开管理仓库连续 60 天没有仓库活动时，GitHub 可能停用定时任务，可在 Actions 页面重新启用。
 
 ## 选择仓库和分支
 

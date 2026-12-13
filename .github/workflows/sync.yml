@@ -10,13 +10,17 @@ on:
         default: preview
         options: [preview, register, sync]
   schedule:
-    - cron: '15 0 * * *' # 08:15 Asia/Shanghai
+    - cron: '17 0 * * *'  # 08:17 Asia/Shanghai
+    - cron: '37 3 * * *'  # 11:37
+    - cron: '23 7 * * *'  # 15:23
+    - cron: '43 13 * * *' # 21:43
 
 concurrency:
   group: fork-sync
   cancel-in-progress: false
 
 permissions:
+  actions: read
   contents: write
 
 jobs:
@@ -30,13 +34,29 @@ jobs:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
           persist-credentials: false
-      - name: Run offline tests
-        run: python3 -m unittest discover -s tests
-      - name: Check or update forks
+      - name: Check today's sync history
+        id: daily
+        if: github.event_name == 'schedule' || inputs.mode == 'sync'
         env:
-          MODE: ${{ inputs.mode || 'sync' }}
           GH_TOKEN: ${{ github.token }}
-          FORK_SYNC_TOKEN: ${{ (github.event_name == 'schedule' || inputs.mode == 'sync') && secrets.FORK_SYNC_TOKEN || '' }}
+        run: python3 daily.py
+      - name: Run offline tests
+        if: steps.daily.outputs.due != 'false'
+        run: python3 -m unittest discover -s tests
+      - name: Preview or register forks
+        if: inputs.mode == 'preview' || inputs.mode == 'register'
+        env:
+          MODE: ${{ inputs.mode }}
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: python3 sync.py
+      # daily.py uses this exact step name to distinguish syncs from successful no-ops.
+      - name: Sync registered forks
+        if: steps.daily.outputs.due == 'true'
+        env:
+          MODE: sync
+          GH_TOKEN: ${{ github.token }}
+          FORK_SYNC_TOKEN: ${{ secrets.FORK_SYNC_TOKEN }}
           AUTO_REGISTER: ${{ github.event_name == 'schedule' && vars.AUTO_REGISTER == 'true' }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: python3 sync.py

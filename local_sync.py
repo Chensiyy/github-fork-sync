@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from github_api import ApiError, GitHub
-from sync import Skip, identify, selected, validate
+from sync import Skip, identify, protected, selected, validate
 
 
 def git(path, *args):
@@ -42,8 +42,10 @@ def update(path, api, config, pins, apply=False):
     pin = pins.get(name)
     if not pin or not selected(config, name):
         raise Skip("未登记或未选中")
-    if (branch in config["protected_branches"]
-            or branch not in config["branches"].get(name, [pin["branch"]])):
+    source = branch.removeprefix("mirror/")
+    expected = "mirror/" + source if source in pin.get("mirrors", []) else source
+    if (branch != expected or protected(config, name, source) or protected(config, name, branch)
+            or source not in config["branches"].get(name, [pin["branch"]])):
         raise Skip("当前分支不在允许更新的范围内")
     identify(api, name, pin)
     head = api.head(name, branch)

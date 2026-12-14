@@ -2,5 +2,10 @@
   "include": [],
   "exclude": ["Chensiyy/claude-code"],
   "protected_branches": ["custom", "test/acceptance"],
-  "branches": {}
+  "protected_by_repo": {
+    "Chensiyy/cocos2d-x": ["v3"]
+  },
+  "branches": {
+    "Chensiyy/cocos2d-x": ["v4"]
+  }
 }

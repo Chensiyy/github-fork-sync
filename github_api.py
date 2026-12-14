@@ -28,7 +28,7 @@ class GitHub:
         self.http = build_opener(NoRedirect())
 
     def request(self, path, method="GET", body=None):
-        token = self.write_token if method == "PATCH" else self.token
+        token = self.write_token if method in ("POST", "PATCH") else self.token
         if not token and method != "GET":
             raise ApiError("缺少访问令牌")
         request = Request(
@@ -79,6 +79,16 @@ class GitHub:
     def compare(self, name, base, head):
         return self.request(f"/repos/{name}/compare/{base}...{head}?per_page=1")["status"]
 
+    def create(self, name, branch, sha):
+        # POST only. A competing creator must never turn this into a PATCH.
+        ref = "refs/heads/" + branch
+        try:
+            result = self.request(f"/repos/{name}/git/refs", "POST", {"ref": ref, "sha": sha})
+        except ApiError as error:
+            raise ApiError(f"创建 {branch} 未确认 ({error.status})") from None
+        if result["ref"] != ref or result["object"]["sha"] != sha:
+            raise ApiError("创建响应不匹配，请复查")
+
     def advance(self, name, branch, sha):
         # PATCH an existing ref only. GitHub checks ancestry again on the server.
         try:
@@ -97,7 +107,7 @@ class GitHub:
         blob = f"blob {len(original)}\0".encode() + original
         content = json.dumps(pins, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
         self.request(f"/repos/{manager}/contents/forks.json", "PUT", {
-            "message": "Register new public forks",
+            "message": "Update fork and mirror registrations",
             "branch": branch,
             "sha": hashlib.sha1(blob).hexdigest(),
             "content": base64.b64encode(content.encode()).decode(),

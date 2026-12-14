@@ -67,6 +67,23 @@ class LocalTest(unittest.TestCase):
             update(self.work, self.api, self.config, {FORK: PIN}, True)
         self.assertEqual(git(self.work, "rev-parse", "HEAD"), personal)
 
+    def test_follow_only_registered_mirror(self):
+        pin = dict(PIN, mirrors=["main"])
+        with self.assertRaisesRegex(Skip, "分支"):
+            update(self.work, self.api, self.config, {FORK: pin}, True)
+        self.api.repository.assert_not_called()
+        git(self.work, "switch", "-c", "mirror/main")
+        with self.assertRaisesRegex(Skip, "分支"):
+            update(self.work, self.api, self.config, {FORK: PIN}, True)
+        update(self.work, self.api, self.config, {FORK: pin})
+        self.api.head.assert_called_once_with(FORK, "mirror/main")
+
+    def test_repository_protection_even_when_selected(self):
+        self.config["protected_by_repo"] = {FORK: ["main"]}
+        with self.assertRaisesRegex(Skip, "分支"):
+            update(self.work, self.api, self.config, {FORK: PIN}, True)
+        self.api.repository.assert_not_called()
+
     def test_protected_and_dirty(self):
         git(self.work, "switch", "-c", "custom")
         with self.assertRaisesRegex(Skip, "分支"):

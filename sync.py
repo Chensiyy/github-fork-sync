@@ -28,27 +28,38 @@ def valid_branch(name):
                     for part in name.split("/")))
 
 
+def protected(config, name, branch):
+    return (branch in config["protected_branches"]
+            or branch in config.get("protected_by_repo", {}).get(name, ()))
+
+
 def validate(config, pins):
-    if set(config) != {"include", "exclude", "protected_branches", "branches"}:
+    if set(config) - {"protected_by_repo"} != {"include", "exclude", "protected_branches", "branches"}:
         raise ValueError("请核对 config.json 字段")
-    if not isinstance(config["branches"], dict) or not isinstance(pins, dict):
-        raise ValueError("branches 和 forks.json 必须是对象")
+    per_repo = config.get("protected_by_repo", {})
+    if not all(isinstance(item, dict) for item in (config["branches"], per_repo, pins)):
+        raise ValueError("branches、protected_by_repo 和 forks.json 必须是对象")
     for key in ("include", "exclude"):
         if not isinstance(config[key], list):
             raise ValueError(f"{key} 必须是仓库列表")
         for name in config[key]:
             repo_name(name)
-    for name in config["branches"]:
+    for name in config["branches"].keys() | per_repo.keys():
         repo_name(name)
     for name, pin in pins.items():
         repo_name(name)
         repo_name(pin["upstream"])
+        mirrors = pin.get("mirrors", [])
+        if not isinstance(mirrors, list) or not all(
+            valid_branch(b) and not b.startswith("mirror/") for b in mirrors
+        ):
+            raise ValueError("forks.json 镜像登记无效")
         if not valid_branch(pin["branch"]) or not all(
             type(pin[k]) is int and pin[k] > 0
             for k in ("fork_id", "owner_id", "upstream_id", "upstream_owner_id")
         ):
             raise ValueError("forks.json 登记信息无效")
-    for names in [config["protected_branches"], *config["branches"].values()]:
+    for names in [config["protected_branches"], *config["branches"].values(), *per_repo.values()]:
         if not isinstance(names, list) or not all(valid_branch(b) for b in names):
             raise ValueError("请核对分支列表")
 
@@ -85,26 +96,59 @@ def identify(api, name, pin):
     return info
 
 
-def check_branch(api, name, pin, branch, apply):
+def target_head(api, name, branch):
+    # Only a missing destination ref may be created. Source/API errors propagate.
+    try:
+        return api.head(name, branch)
+    except ApiError as error:
+        if error.status != 404:
+            raise
+        return None
+
+
+def check_branch(api, name, pin, branch, apply, config):
     source = pin["upstream"]
-    base = api.head(name, branch)
+    mirror = "mirror/" + branch
+    managed = branch in pin.get("mirrors", [])
+    original = mirror if managed else branch
+    target = original
+    if protected(config, name, target):
+        raise Skip(f"{target} 受保护，跳过")
+    base = target_head(api, name, target)
     head = api.head(source, branch)
+    if managed and base is None:
+        raise Skip(f"已登记的 {mirror} 不存在，保留原分支，请复核")
     if base == head:
-        return "已是最新"
-    status = api.compare(name, base, head)
+        return f"{target} 已是最新"
+    status = api.compare(name, base, head) if base is not None else "missing"
     if status == "behind":
-        return "Fork 领先，保留现状"
-    if status != "ahead":
-        return "提交历史分歧或无法确认快进，保留现状"
-    change = f"{base[:8]} → {head[:8]}"
+        return f"{target} 领先，保留现状"
+    if status == "diverged" and not managed:
+        if protected(config, name, mirror):
+            raise Skip(f"{mirror} 受保护，保留原分支")
+        if target_head(api, name, mirror) is not None:
+            raise Skip(f"{mirror} 已存在且未登记，不接管，保留原分支")
+        target = mirror
+    elif status != "ahead" and base is not None:
+        return f"{target} 无法快进，保留现状"
+
+    creating = base is None or target != original
     if not apply:
-        return "可快进 " + change
+        if creating:
+            return f"将新建 {target} → {head[:8]}"
+        return f"{target} 可快进 {base[:8]} → {head[:8]}"
 
     identify(api, name, pin)
-    if api.head(source, branch) != head or api.head(name, branch) != base:
+    if api.head(source, branch) != head or target_head(api, name, original) != base:
         raise Skip("检查期间分支有变化，稍后重试")
-    api.advance(name, branch, head)
-    return "已更新 " + change
+    if creating:
+        api.create(name, target, head)
+        if target == mirror:
+            pin["mirrors"] = sorted([*pin.get("mirrors", []), branch])
+            return f"已保留 {branch}，新建 {mirror} → {head[:8]}"
+        return f"已新建 {target} → {head[:8]}"
+    api.advance(name, target, head)
+    return f"已更新 {target} {base[:8]} → {head[:8]}"
 
 
 class Report:
@@ -175,16 +219,20 @@ def run(api, manager, config, pins, mode, report, auto_register=False):
             report.add(name, source, info["branch"], "未登记，跳过")
             continue
 
+        if pin:
+            info = dict(pin)
         branches = config["branches"].get(name, [info["branch"]])
         for branch in dict.fromkeys(branches):
-            if branch in config["protected_branches"]:
+            if protected(config, name, branch) or branch.startswith("mirror/"):
                 report.add(name, source, branch, "受保护，跳过")
                 continue
             try:
-                result = check_branch(api, name, info, branch, mode == "sync")
+                result = check_branch(api, name, info, branch, mode == "sync", config)
                 report.add(name, source, branch, result if pin else "未登记 · " + result)
             except (ApiError, Skip) as error:
                 report.error(name, source, branch, error)
+        if pin and info != pin:
+            additions[name] = info
     return additions
 
 
@@ -205,7 +253,7 @@ def main():
                         os.getenv("AUTO_REGISTER") == "true")
         if additions:
             api.save(manager, os.environ["DEFAULT_BRANCH"], original, pins | additions)
-            report.add(manager, "-", "-", f"forks.json 已新增 {len(additions)} 项")
+            report.add(manager, "-", "-", f"forks.json 已更新 {len(additions)} 项仓库或镜像登记")
     except ApiError as error:
         report.add(manager, "-", "-", f"扫描或登记失败，需复核 forks.json · {error}")
         report.failed = True

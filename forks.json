@@ -58,6 +58,9 @@
   "Chensiyy/TrendRadar": {
     "branch": "master",
     "fork_id": 1098814730,
+    "mirrors": [
+      "master"
+    ],
     "owner_id": 9134683,
     "upstream": "sansan0/TrendRadar",
     "upstream_id": 974186260,

@@ -216,7 +216,7 @@ class ApiTest(unittest.TestCase):
         response = unittest.mock.MagicMock()
         response.__enter__.return_value.read.return_value = b"{}"
         http.open.return_value = response
-        for method, token in [("GET", "read"), ("PUT", "read"), ("PATCH", "write")]:
+        for method, token in [("GET", "read"), ("PUT", "read"), ("PATCH", "write"), ("POST", "write")]:
             self.api.request("/repos/me/example", method)
             self.assertEqual(http.open.call_args.args[0].get_header("Authorization"), "Bearer " + token)
         self.assertIsNone(NoRedirect().redirect_request())
